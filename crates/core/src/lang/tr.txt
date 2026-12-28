@@ -560,3 +560,6 @@ No lyrics for this song = Bu şarkının sözleri yok
 They come from lrclib.net = Sözler lrclib.net sitesinden gelir
 Show lyrics = Şarkı sözlerini göster
 Hide lyrics = Şarkı sözlerini gizle
+Lyrics from Kugou = Kugou şarkı sözleri
+Asked when the sources above have none = Yukarıdaki kaynaklarda yoksa sorulur
+None of the sources has them = Kaynakların hiçbirinde yok

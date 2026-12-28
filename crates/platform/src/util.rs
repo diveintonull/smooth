@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 use windows::core::*;
 use windows::Win32::Foundation::*;
+use windows::Win32::Globalization::*;
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::System::Com::*;
 use windows::Win32::System::Registry::*;
@@ -22,6 +23,18 @@ pub fn id(h: HWND) -> isize {
 /// Text of a fixed-size, zero-terminated buffer.
 pub fn text(buf: &[u16]) -> String {
     String::from_utf16_lossy(&buf[..buf.iter().position(|c| *c == 0).unwrap_or(buf.len())])
+}
+/// The same with simplified Chinese characters in place of traditional ones.
+pub fn simplified(s: &str) -> String {
+    let from: Vec<u16> = s.encode_utf16().collect();
+    // One character becomes one.
+    let mut to = vec![0u16; from.len()];
+    let n = if from.is_empty() { 0 } else { unsafe { LCMapStringEx(w!("zh-CN"), LCMAP_SIMPLIFIED_CHINESE, &from, Some(&mut to), None, None, LPARAM(0)) } };
+    if n > 0 {
+        String::from_utf16_lossy(&to[..n as usize])
+    } else {
+        s.to_string()
+    }
 }
 /// Take over a string allocated by COM.
 pub fn take(p: PWSTR) -> String {
@@ -388,6 +401,10 @@ pub fn give_back() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn traditional_becomes_simplified() {
+        assert_eq!(["周杰倫 - 告白氣球", "Song 2", ""].map(super::simplified), ["周杰伦 - 告白气球", "Song 2", ""]);
+    }
     #[test]
     fn knows_the_language_of_windows() {
         let name = super::ui_language();

@@ -558,3 +558,6 @@ No lyrics for this song = Ehhez a dalhoz nincs szöveg
 They come from lrclib.net = Az lrclib.net oldalról származnak
 Show lyrics = Dalszöveg megjelenítése
 Hide lyrics = Dalszöveg elrejtése
+Lyrics from Kugou = Dalszöveg a Kugouról
+Asked when the sources above have none = Akkor kérdezi, ha a fenti forrásokban nincs meg
+None of the sources has them = Egyik forrásban sincs meg

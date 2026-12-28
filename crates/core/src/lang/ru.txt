@@ -557,3 +557,6 @@ No lyrics for this song = Нет текста этой песни
 They come from lrclib.net = Тексты берутся с lrclib.net
 Show lyrics = Показать текст песни
 Hide lyrics = Скрыть текст песни
+Lyrics from Kugou = Тексты из Kugou
+Asked when the sources above have none = Если в источниках выше текста нет
+None of the sources has them = Текста нет ни в одном источнике

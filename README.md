@@ -158,7 +158,7 @@ else talks to the network only once you switch it on:
 |---|---|
 | New versions | nothing about you or your computer, to [GitHub](https://github.com/fursonek/smooth/releases) |
 | Weather | what you type to find your town, then its coordinates, to [Open-Meteo](https://open-meteo.com) |
-| Lyrics | title and artist of what is playing, to [LRCLIB](https://lrclib.net) |
+| Lyrics | title and artist of what is playing, to [LRCLIB](https://lrclib.net); for songs it does not have also to [Kugou](https://www.kugou.com), with the length, if you switch it on |
 | GitHub activity | your public contributions page, once you enter a user name |
 | Calendars | the `.ics` addresses you add |
 | AI plan limits | the `https://` addresses you add, if any |

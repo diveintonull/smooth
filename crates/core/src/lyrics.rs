@@ -67,8 +67,15 @@ fn plain(title: &str) -> String {
         t
     }
 }
-/// Where to ask for a song; `None` for what is hardly one.
-pub fn address(title: &str, artist: &str, duration: f64) -> Option<String> {
+/// What to look for.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Ask {
+    pub song: String,
+    pub artist: String,
+    pub duration: f64,
+}
+/// What to ask for when this plays; `None` for what is hardly a song.
+pub fn ask(title: &str, artist: &str, duration: f64) -> Option<Ask> {
     let artist = artist.trim().trim_end_matches(" - Topic").trim_end_matches("VEVO").trim();
     if title.trim().is_empty() || artist.is_empty() || duration > 0.0 && !(40.0..1200.0).contains(&duration) {
         return None;
@@ -80,7 +87,11 @@ pub fn address(title: &str, artist: &str, duration: f64) -> Option<String> {
             song = t.to_string();
         }
     }
-    Some(format!("https://lrclib.net/api/search?track_name={}&artist_name={}", encode(&song), encode(artist)))
+    Some(Ask { song, artist: artist.to_string(), duration })
+}
+/// Where LRCLIB answers.
+pub fn address(ask: &Ask) -> String {
+    format!("https://lrclib.net/api/search?track_name={}&artist_name={}", encode(&ask.song), encode(&ask.artist))
 }
 /// The recordings in an answer that say when each line is sung.
 pub fn songs(json: &str) -> Vec<Song> {
@@ -91,19 +102,133 @@ pub fn songs(json: &str) -> Vec<Song> {
     };
     v.as_array().into_iter().flatten().filter_map(song).collect()
 }
+/// Seconds between two copies of the same recording.
+const NEAR: f64 = 3.0;
 /// The recording that is as long as what is playing. In another one the words would come at the wrong time.
 pub fn pick(songs: &[Song], duration: f64) -> Option<&Song> {
     let off = |s: &Song| (s.duration - duration).abs();
-    songs.iter().filter(|s| duration > 0.0 && off(s) <= 3.0).min_by(|a, b| off(a).total_cmp(&off(b)))
+    songs.iter().filter(|s| duration > 0.0 && off(s) <= NEAR).min_by(|a, b| off(a).total_cmp(&off(b)))
 }
 /// The line at `t`, unless the first one is still to come.
 pub fn line_at(lines: &[Line], t: f64) -> Option<usize> {
     lines.partition_point(|l| l.at <= t).checked_sub(1)
 }
 
+/// Places that know more songs than LRCLIB. They have no public interface, so each is only asked if somebody wants it.
+/// All work alike: a search, then the words of one of the songs it found.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Source {
+    Kugou,
+}
+/// One song in the answer to a search.
+struct Hit {
+    song: String,
+    artist: String,
+    duration: f64,
+    words: String,
+}
+impl Source {
+    pub fn search(self, ask: &Ask) -> String {
+        match self {
+            // Without the dash it misses many songs.
+            Source::Kugou => {
+                let what = encode(&format!("{} - {}", ask.artist, ask.song));
+                format!("https://lyrics.kugou.com/search?ver=1&man=yes&client=pc&keyword={what}&duration={:.0}", ask.duration * 1000.0)
+            }
+        }
+    }
+    fn hits(self, json: &str) -> Vec<Hit> {
+        let v: Value = serde_json::from_str(json).unwrap_or_default();
+        let hit = |x: &Value| {
+            let (song, artist, words) = match self {
+                Source::Kugou => {
+                    let words = format!("https://lyrics.kugou.com/download?ver=1&client=pc&fmt=lrc&charset=utf8&id={}&accesskey={}", encode(&text(&x["id"])?), encode(x["accesskey"].as_str()?));
+                    (&x["song"], x["singer"].as_str()?.to_string(), words)
+                }
+            };
+            Some(Hit { song: song.as_str()?.to_string(), artist, duration: x["duration"].as_f64()? / 1000.0, words })
+        };
+        let list = match self {
+            Source::Kugou => &v["candidates"],
+        };
+        list.as_array().into_iter().flatten().filter_map(hit).collect()
+    }
+    /// How long the song is in the answer to a search, and where its words are. The artist has to be the right one: there are covers of
+    /// the same length. `simple` turns traditional Chinese into simplified, since players and sources differ in what they write.
+    pub fn choose(self, json: &str, ask: &Ask, simple: impl Fn(&str) -> String) -> Option<(f64, String)> {
+        let (song, artist) = (simple(&ask.song), simple(&ask.artist));
+        let off = |h: &Hit| (h.duration - ask.duration).abs();
+        let same = |h: &Hit| off(h) <= NEAR && same_song(&simple(&h.song), &song) && same_artist(&simple(&h.artist), &artist);
+        self.hits(json).into_iter().filter(same).min_by(|a, b| off(a).total_cmp(&off(b))).map(|h| (h.duration, h.words))
+    }
+    /// The words in the second answer; none for a song without a singer.
+    pub fn words(self, json: &str) -> Vec<Line> {
+        let v: Value = serde_json::from_str(json).unwrap_or_default();
+        let lrc = match self {
+            Source::Kugou => v["content"].as_str().and_then(base64).and_then(|b| String::from_utf8(b).ok()),
+        };
+        let lines = parse(lrc.unwrap_or_default().trim_start_matches('\u{feff}'));
+        // "Pure music", which is written in place of the words.
+        if lines.len() < 2 || lines.iter().any(|l| l.text.starts_with("纯音乐")) {
+            return vec![];
+        }
+        lines
+    }
+}
+/// A number or a text, as text.
+fn text(v: &Value) -> Option<String> {
+    v.as_str().map(String::from).or_else(|| v.as_u64().map(|n| n.to_string()))
+}
+/// Letters and digits only.
+fn bare(s: &str) -> String {
+    s.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect()
+}
+/// Is it the same title, apart from what stands in brackets? A concert or a remix is another song: its words come at other times.
+fn same_song(a: &str, b: &str) -> bool {
+    const OTHER: [&str; 9] = ["live", "现场", "mix", "dj", "demo", "acoustic", "cover", "翻唱", "伴奏"];
+    let name = |s: &str| {
+        let short = bare(s.split(['(', '（', '[', '【']).next().unwrap_or(""));
+        if short.is_empty() {
+            bare(s)
+        } else {
+            short
+        }
+    };
+    let kind = |s: &str| OTHER.map(|x| s.to_lowercase().contains(x));
+    !name(a).is_empty() && name(a) == name(b) && kind(a) == kind(b)
+}
+/// Have they somebody in common? Every place writes several artists in its own way.
+fn same_artist(a: &str, b: &str) -> bool {
+    let each = |s: &str| s.split(['/', '、', ',', '，', ';', '&', '(', ')', '（', '）']).map(bare).filter(|n| !n.is_empty()).collect::<Vec<_>>();
+    let b = each(b);
+    each(a).iter().any(|n| b.contains(n))
+}
+fn base64(s: &str) -> Option<Vec<u8>> {
+    let (mut out, mut bits, mut n) = (vec![], 0u32, 0);
+    for c in s.bytes().filter(|c| !c.is_ascii_whitespace() && *c != b'=') {
+        let v = match c {
+            b'A'..=b'Z' => c - b'A',
+            b'a'..=b'z' => c - b'a' + 26,
+            b'0'..=b'9' => c - b'0' + 52,
+            b'+' => 62,
+            b'/' => 63,
+            _ => return None,
+        };
+        (bits, n) = (bits << 6 | v as u32, n + 6);
+        if n >= 8 {
+            n -= 8;
+            out.push((bits >> n) as u8);
+        }
+    }
+    Some(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn wanted(song: &str, artist: &str, duration: f64) -> Ask {
+        Ask { song: song.into(), artist: artist.into(), duration }
+    }
     #[test]
     fn reads_lines_in_order() {
         let l = parse("[ar:Somebody]\n[00:12.50] First\n[01:02.00][00:30:25] Again \n[00:20.00]\nno time\n[99] [00:61.0] odd\n[00:01.5");
@@ -124,8 +249,8 @@ mod tests {
         ] {
             assert_eq!(plain(title), want);
         }
-        assert_eq!(address("Band - A Song (Official Audio)", "Band - Topic", 200.0).unwrap(), "https://lrclib.net/api/search?track_name=A%20Song&artist_name=Band");
-        assert_eq!((address("Talk", "", 200.0), address("Talk", "Channel", 5000.0), address(" ", "x", 200.0)), (None, None, None));
+        assert_eq!(address(&ask("Band - A Song (Official Audio)", "Band - Topic", 200.0).unwrap()), "https://lrclib.net/api/search?track_name=A%20Song&artist_name=Band");
+        assert_eq!((ask("Talk", "", 200.0), ask("Talk", "Channel", 5000.0), ask(" ", "x", 200.0)), (None, None, None));
     }
     #[test]
     fn takes_the_recording_of_the_same_length() {
@@ -135,5 +260,23 @@ mod tests {
         assert_eq!(s.len(), 2);
         assert_eq!([199.0, 202.9, 210.0, 0.0].map(|d| pick(&s, d).map(|s| s.lines[0].text.as_str())), [Some("a"), Some("c"), None, None]);
         assert!(songs("<html>").is_empty());
+    }
+    #[test]
+    fn finds_words_at_kugou() {
+        let ask = wanted("晴天", "周杰倫", 269.0);
+        assert!(Source::Kugou.search(&wanted("A", "B", 200.4)).ends_with("&keyword=B%20-%20A&duration=200400"));
+        let json = r#"{"candidates":[
+            {"id":"1","accesskey":"K1","singer":"Somebody","song":"晴天","duration":269000},
+            {"id":"2","accesskey":"K2","singer":"周杰伦","song":"晴天 (Live)","duration":269000},
+            {"id":"3","accesskey":"K3","singer":"周杰伦","song":"晴天","duration":275000},
+            {"id":4,"accesskey":"K 4","singer":"周杰伦、Somebody","song":"晴天（电影插曲）","duration":267500}]}"#;
+        let simple = |s: &str| s.replace('倫', "伦");
+        let (duration, url) = Source::Kugou.choose(json, &ask, simple).unwrap();
+        assert_eq!((duration, url.as_str()), (267.5, "https://lyrics.kugou.com/download?ver=1&client=pc&fmt=lrc&charset=utf8&id=4&accesskey=K%204"));
+        assert_eq!(Source::Kugou.choose("<html>", &ask, simple), None);
+        // "[00:01.00]a\r\n[00:02.00]b" behind a byte order mark.
+        let l = Source::Kugou.words(r#"{"content":"77u/WzAwOjAxLjAwXWENClswMDowMi4wMF1i"}"#);
+        assert_eq!(l, [(1.0, "a"), (2.0, "b")].map(|(at, text)| Line { at, text: text.into() }));
+        assert!(Source::Kugou.words(r#"{"content":"%"}"#).is_empty());
     }
 }

@@ -561,3 +561,6 @@ No lyrics for this song = Không có lời cho bài hát này
 They come from lrclib.net = Lời bài hát lấy từ lrclib.net
 Show lyrics = Hiện lời bài hát
 Hide lyrics = Ẩn lời bài hát
+Lyrics from Kugou = Lời bài hát từ Kugou
+Asked when the sources above have none = Hỏi khi các nguồn ở trên không có
+None of the sources has them = Không nguồn nào có

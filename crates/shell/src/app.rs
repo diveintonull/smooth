@@ -11,10 +11,10 @@ use crate::win::{self, Call, Ev};
 use smooth_compose::{Bitmap, Gfx};
 use smooth_core::agents::{Agent, Phase};
 use smooth_core::color::{Color, Palette};
-use smooth_core::config::{Agents, Config, DiskShows, Edge, Glass, Hide, Island, MotionSpeed, MotionStyle, Seat, Theme};
+use smooth_core::config::{Agents, Config, DiskShows, Edge, Glass, Hide, Home, Island, MotionSpeed, MotionStyle, Seat, Theme};
 use smooth_core::edit::TextBox;
 use smooth_core::i18n::tr;
-use smooth_core::lyrics::{self, Song};
+use smooth_core::lyrics::{self, Song, Source};
 use smooth_core::release::{Memory, News, Version};
 use smooth_core::stash::StashKind;
 use smooth_core::store::{self, KeptTimer};
@@ -255,8 +255,13 @@ fn power_source_changed(before: Option<power::Battery>, after: Option<power::Bat
     before.map(|b| (b.plugged, b.saver)) != after.map(|b| (b.plugged, b.saver))
 }
 /// What a song is remembered by.
-fn song_key(t: &media::Track) -> String {
-    format!("{}\n{}", t.title, t.artist)
+/// Its length is part of it, since another version has its words at other times. So are the places that may be asked: with one more, a song
+/// without words is worth another try.
+fn song_key(t: &media::Track, home: &Home) -> String {
+    format!("{}\n{}\n{:.0}\n{:?}", t.title, t.artist, t.duration, more_lyrics(home))
+}
+fn more_lyrics(home: &Home) -> Vec<Source> {
+    [(home.lyrics_kugou, Source::Kugou)].into_iter().filter(|s| s.0).map(|s| s.1).collect()
 }
 
 impl App {
@@ -592,14 +597,14 @@ impl App {
             }
             Tick::Lyrics => {
                 let Some(t) = self.st.track.as_ref().filter(|t| t.playing) else { return };
-                let key = song_key(t);
+                let key = song_key(t, &self.st.cfg.home);
                 if !self.songs.contains_key(&key) {
-                    if let Some(url) = lyrics::address(&t.title, &t.artist, t.duration) {
+                    if let Some(ask) = lyrics::ask(&t.title, &t.artist, t.duration) {
                         if self.songs.len() > 200 {
                             self.songs.clear();
                         }
                         self.songs.insert(key.clone(), vec![]);
-                        jobs::songs(&self.link, key, url);
+                        jobs::songs(&self.link, key, ask, more_lyrics(&self.st.cfg.home));
                     }
                 }
             }
@@ -1631,7 +1636,7 @@ impl App {
     fn lyrics(&mut self) {
         let on = self.st.cfg.home.lyrics;
         let track = self.st.track.as_ref().filter(|_| on);
-        let key = track.map(song_key);
+        let key = track.map(|t| song_key(t, &self.st.cfg.home));
         let known = track.and_then(|t| Some((self.songs.get(key.as_ref()?)?, t.duration)));
         // Some players tell the length a moment later. Without it there is no choosing.
         let wanted = known.is_none() && track.is_some_and(|t| t.playing && t.duration > 0.0) && !self.run.hands_off;
@@ -2193,7 +2198,7 @@ impl App {
         }
         self.unsaved.config = true;
         self.after(Tick::Save, 400);
-        if was.home.lyrics != now.home.lyrics {
+        if was.home.lyrics != now.home.lyrics || more_lyrics(&was.home) != more_lyrics(&now.home) {
             self.lyrics();
         }
         if was.look != now.look || was.general.language != now.general.language {
@@ -2364,6 +2369,27 @@ mod tests {
         // Disabling the setting exits game mode immediately even while native Start is open.
         assert!(!step_aside_game(false, true, true, true, false));
         assert!(!step_aside_game(false, true, true, false, true));
+    }
+    #[test]
+    fn another_version_of_a_song_is_another_song() {
+        let track = |duration| media::Track {
+            app: String::new(),
+            title: "Song".into(),
+            artist: "Band".into(),
+            cover: None,
+            playing: true,
+            position: 0.0,
+            duration,
+            at: Instant::now(),
+            can_next: false,
+            can_prev: false,
+            can_seek: false,
+            sources: 1,
+        };
+        let (home, more) = (Home::default(), Home { lyrics_kugou: true, ..Home::default() });
+        assert_eq!(song_key(&track(240.0), &home), song_key(&track(240.2), &home));
+        assert_ne!(song_key(&track(240.0), &home), song_key(&track(300.0), &home));
+        assert_ne!(song_key(&track(240.0), &home), song_key(&track(240.0), &more));
     }
     #[test]
     fn stale_levels_after_pause_are_ignored() {

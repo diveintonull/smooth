@@ -560,3 +560,6 @@ No lyrics for this song = この曲の歌詞はありません
 They come from lrclib.net = 歌詞は lrclib.net から取得します
 Show lyrics = 歌詞を表示
 Hide lyrics = 歌詞を隠す
+Lyrics from Kugou = Kugou の歌詞
+Asked when the sources above have none = 上のソースにないときに問い合わせます
+None of the sources has them = どのソースにもありません

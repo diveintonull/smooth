@@ -5,7 +5,7 @@ use smooth_core::date::{self, Date};
 use smooth_core::feeds::{self, Town, Weather};
 use smooth_core::i18n::tr;
 use smooth_core::ics::{self, Event};
-use smooth_core::lyrics::{self, Song};
+use smooth_core::lyrics::{self, Ask, Song, Source};
 use smooth_core::removal::Remove;
 use smooth_core::stash::{is_shot, Picture, StashKind};
 use smooth_core::usage::{self, Plan};
@@ -327,15 +327,33 @@ pub fn weather(link: &Link, t: &Town) {
     let link = link.clone();
     thread("weather", move || link.send(Msg::Weather(os::web::get(&url).ok().and_then(|j| feeds::weather(&j)))));
 }
-pub fn songs(link: &Link, key: String, url: String) {
+/// Ask LRCLIB for the words of a song, and the others one after the other for as long as nobody has them.
+pub fn songs(link: &Link, key: String, ask: Ask, others: Vec<Source>) {
     let link = link.clone();
     thread("lyrics", move || {
-        let found = match os::web::get(&url) {
-            Ok(j) => Some(lyrics::songs(&j)),
-            Err(e) if os::web::missing(&e) => Some(vec![]),
-            Err(_) => None,
+        let mut silent = false;
+        let mut get = |url: &str| match os::web::get(url) {
+            Ok(j) => Some(j),
+            Err(e) => {
+                silent |= !os::web::missing(&e);
+                None
+            }
         };
-        link.send(Msg::Songs(key, found))
+        let mut found = get(&lyrics::address(&ask)).map(|j| lyrics::songs(&j)).unwrap_or_default();
+        for s in others {
+            if lyrics::pick(&found, ask.duration).is_some() {
+                break;
+            }
+            // They know most songs by their simplified names.
+            let simple = Ask { song: os::util::simplified(&ask.song), artist: os::util::simplified(&ask.artist), ..ask };
+            let Some((duration, url)) = get(&s.search(&simple)).and_then(|j| s.choose(&j, &simple, os::util::simplified)) else { continue };
+            let lines = get(&url).map(|j| s.words(&j)).unwrap_or_default();
+            if !lines.is_empty() {
+                found.push(Song { duration, lines });
+            }
+        }
+        let nobody = silent && lyrics::pick(&found, ask.duration).is_none();
+        link.send(Msg::Songs(key, (!nobody).then_some(found)))
     });
 }
 pub fn towns(link: &Link, name: &str) {

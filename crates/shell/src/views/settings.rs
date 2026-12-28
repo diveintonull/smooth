@@ -95,6 +95,18 @@ impl List<'_, '_, '_> {
             self.ui.text(s, r.inset(4.0, 0.0), 12.5, 600, self.ui.c.dim);
         }
     }
+    /// Rows that only matter while the one above them is on: set in, along a line that comes down from it.
+    fn under(&mut self, rows: impl FnOnce(&mut Self)) {
+        const IN: f32 = 26.0;
+        let top = self.a.y;
+        (self.a.x, self.a.w) = (self.a.x + IN, self.a.w - IN);
+        rows(self);
+        (self.a.x, self.a.w) = (self.a.x - IN, self.a.w + IN);
+        if !self.dry {
+            let line = rect(self.a.x + ROW_PAD - 1.0, top, 2.0, self.a.y - top - 3.0);
+            self.ui.p.fill(line, 1.0, self.ui.c.track);
+        }
+    }
     /// Inline controls use the padded content area. A switch uses the entire card.
     fn row(&mut self, title: &str, sub: &str, ctl: f32) -> Option<Rect> {
         self.card(title, sub, ctl).map(|r| r.inset(ROW_PAD, 0.0))
@@ -290,6 +302,11 @@ fn rows(l: &mut List, p: Page) {
             l.section(tr("What the pill opens"));
             l.toggle(tr("Music"), "", cfg.home.media, |c| c.home.media ^= true);
             l.toggle(tr("Lyrics"), tr("Title and artist of what plays go to lrclib.net"), cfg.home.lyrics, |c| c.home.lyrics ^= true);
+            if cfg.home.lyrics {
+                l.under(|l| {
+                    l.toggle(tr("Lyrics from Kugou"), tr("Asked when the sources above have none"), cfg.home.lyrics_kugou, |c| c.home.lyrics_kugou ^= true);
+                });
+            }
             l.toggle(tr("Timer and focus"), "", cfg.home.timer, |c| c.home.timer ^= true);
             l.toggle(tr("Stash"), tr("Remembers what you copied"), cfg.home.stash, |c| c.home.stash ^= true);
             l.toggle(tr("To do"), "", cfg.home.todo, |c| c.home.todo ^= true);

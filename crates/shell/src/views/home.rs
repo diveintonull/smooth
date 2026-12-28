@@ -118,7 +118,10 @@ pub fn draw(ui: &mut Ui) {
                     ui.button(b, None, tr("Open settings"), Kind::Normal, Act::Url("ms-settings:privacy-notifications".into()));
                 }
                 Tab::Notes => ui.empty(list, g::BELL, tr("No notifications"), tr("Enjoy the quiet")),
-                Tab::Lyrics => ui.empty(list, g::TEXT, tr("No lyrics for this song"), tr("They come from lrclib.net")),
+                Tab::Lyrics => {
+                    let more = st.cfg.home.lyrics_kugou;
+                    ui.empty(list, g::TEXT, tr("No lyrics for this song"), if more { tr("None of the sources has them") } else { tr("They come from lrclib.net") });
+                }
             }
         } else {
             let extra = if matches!(on, Tab::Todo | Tab::Lyrics) { 0.0 } else { 34.0 };
