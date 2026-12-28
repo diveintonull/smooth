@@ -5,7 +5,7 @@ use smooth_compose::painter::Shared;
 use smooth_compose::Align;
 use smooth_core::agents::Phase;
 use smooth_core::color::{Color, Palette};
-use smooth_core::config::{Ai, Count, Detail, DiskShows, Island};
+use smooth_core::config::{Ai, Count, Detail, DiskShows, Island, Lines};
 use smooth_core::date::{countdown, minutes, Date};
 use smooth_core::feeds::Sky;
 use smooth_core::i18n::{plural, span, tr, weekday_short};
@@ -619,7 +619,7 @@ fn pill(f: &mut Flow, st: &State) {
                     // A long line is written smaller before it is cut short.
                     let size = [13.5, 12.5, 11.5].into_iter().find(|s| ui.p.measure(&line, *s, 600) <= r.w).unwrap_or(11.5);
                     let high = if below.is_empty() { rect(r.x, 12.0, r.w, 22.0) } else { rect(r.x, 5.0, r.w, 21.0) };
-                    ui.out.verse = Some((high, line, Ui::style(size, 600, c.text, Align::Center)));
+                    ui.out.verse = Some((high, line, Ui::style(size, 600, c.text, Align::Center), st.cfg.home.lyrics_lines == Lines::Slide));
                     ui.center(&below, rect(r.x, 25.0, r.w, 15.0), 11.0, 400, c.dim);
                 });
             } else {

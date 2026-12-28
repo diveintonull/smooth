@@ -443,7 +443,7 @@ pub fn view(p: &mut Painter, st: &State, ctx: Ctx, w: &What, r: Rect) -> Out {
         if let Some((r, t, s)) = &out.marquee {
             p.text(t, *r, *s);
         }
-        if let Some((r, t, s)) = &out.verse {
+        if let Some((r, t, s, _)) = &out.verse {
             p.text(t, *r, *s);
         }
         if let Some(r) = out.caret {

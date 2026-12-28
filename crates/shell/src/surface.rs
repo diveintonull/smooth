@@ -433,7 +433,7 @@ impl Page {
             }
         }
         match self.out.verse.clone() {
-            Some((r, t, s)) => {
+            Some((r, t, s, slides)) => {
                 let r = px(r, k);
                 if self.verse.as_ref().is_none_or(|v| v.0 != r) {
                     if let Some(v) = self.verse.take() {
@@ -446,7 +446,7 @@ impl Page {
                 // The colour belongs to it: another theme writes the same words anew.
                 let now = format!("{t}\n{:?}", s.color);
                 if let Some(v) = self.verse.as_mut().filter(|v| v.1 != now) {
-                    let (on, time) = cx.motion.verse();
+                    let (on, time) = cx.motion.verse(slides);
                     v.2.show(cx.gfx, k, &t, s, on, time)?;
                     v.1 = now;
                 }

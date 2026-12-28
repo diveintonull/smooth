@@ -564,3 +564,7 @@ Lyrics from Kugou = Kugou の歌詞
 Lyrics from NetEase = NetEase の歌詞
 Asked when the sources above have none = 上のソースにないときに問い合わせます
 None of the sources has them = どのソースにもありません
+Next line of lyrics = 歌詞の次の行
+In the pill = ピル内
+Slides in = スライド
+In place = その場で

@@ -562,3 +562,7 @@ Lyrics from Kugou = Texty z Kugou
 Lyrics from NetEase = Texty z NetEase
 Asked when the sources above have none = Dotáže se, když je zdroje výše nemají
 None of the sources has them = Nemá je žádný ze zdrojů
+Next line of lyrics = Další řádek textu
+In the pill = V pilulce
+Slides in = Přijede
+In place = Na místě

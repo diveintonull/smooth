@@ -561,3 +561,7 @@ Lyrics from Kugou = Teksty z Kugou
 Lyrics from NetEase = Teksty z NetEase
 Asked when the sources above have none = Pytane, gdy źródła powyżej ich nie mają
 None of the sources has them = Nie ma ich żadne ze źródeł
+Next line of lyrics = Następny wiersz tekstu
+In the pill = W pigułce
+Slides in = Wsuwa się
+In place = W miejscu

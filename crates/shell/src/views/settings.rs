@@ -306,6 +306,7 @@ fn rows(l: &mut List, p: Page) {
                 l.under(|l| {
                     l.toggle(tr("Lyrics from Kugou"), tr("Asked when the sources above have none"), cfg.home.lyrics_kugou, |c| c.home.lyrics_kugou ^= true);
                     l.toggle(tr("Lyrics from NetEase"), tr("Asked when the sources above have none"), cfg.home.lyrics_netease, |c| c.home.lyrics_netease ^= true);
+                    l.pick(tr("Next line of lyrics"), tr("In the pill"), picks!(cfg.home.lyrics_lines, home.lyrics_lines; tr("Slides in") => Lines::Slide, tr("In place") => Lines::InPlace));
                 });
             }
             l.toggle(tr("Timer and focus"), "", cfg.home.timer, |c| c.home.timer ^= true);

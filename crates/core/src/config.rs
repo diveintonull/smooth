@@ -49,6 +49,10 @@ choice!(
     /// What the disk island tells: the space that is left, or how busy the drive is.
     DiskShows { Free, Activity }
 );
+choice!(
+    /// How one line of a song gives way to the next in the pill: both move, or the new one appears where the old one was.
+    Lines { Slide, InPlace }
+);
 choice!(Glass { Live, Wallpaper, Solid });
 choice!(Theme { Dark, Light, Auto });
 choice!(MotionStyle { Springy, Calm });
@@ -236,6 +240,7 @@ pub struct Home {
     /// Where else to look for them.
     pub lyrics_kugou: bool,
     pub lyrics_netease: bool,
+    pub lyrics_lines: Lines,
     pub timer: bool,
     pub stash: bool,
     pub todo: bool,
@@ -366,7 +371,19 @@ impl Default for Bar {
 }
 impl Default for Home {
     fn default() -> Self {
-        Self { media: true, lyrics: false, lyrics_kugou: false, lyrics_netease: false, timer: true, stash: true, todo: true, notifications: true, calendar: true, focus_minutes: 25 }
+        Self {
+            media: true,
+            lyrics: false,
+            lyrics_kugou: false,
+            lyrics_netease: false,
+            lyrics_lines: Lines::Slide,
+            timer: true,
+            stash: true,
+            todo: true,
+            notifications: true,
+            calendar: true,
+            focus_minutes: 25,
+        }
     }
 }
 impl Default for WeatherCfg {

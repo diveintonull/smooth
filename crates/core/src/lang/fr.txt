@@ -562,3 +562,7 @@ Lyrics from Kugou = Paroles de Kugou
 Lyrics from NetEase = Paroles de NetEase
 Asked when the sources above have none = Consulté si les sources ci-dessus ne les ont pas
 None of the sources has them = Aucune des sources ne les a
+Next line of lyrics = Ligne suivante des paroles
+In the pill = Dans la pilule
+Slides in = Glisse
+In place = Sur place

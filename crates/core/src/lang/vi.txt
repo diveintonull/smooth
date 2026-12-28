@@ -565,3 +565,7 @@ Lyrics from Kugou = Lời bài hát từ Kugou
 Lyrics from NetEase = Lời bài hát từ NetEase
 Asked when the sources above have none = Hỏi khi các nguồn ở trên không có
 None of the sources has them = Không nguồn nào có
+Next line of lyrics = Dòng lời tiếp theo
+In the pill = Ở nút trung tâm
+Slides in = Trượt vào
+In place = Tại chỗ

@@ -563,3 +563,7 @@ Lyrics from Kugou = Kugou 가사
 Lyrics from NetEase = NetEase 가사
 Asked when the sources above have none = 위의 출처에 없을 때 찾습니다
 None of the sources has them = 어느 출처에도 없습니다
+Next line of lyrics = 가사의 다음 줄
+In the pill = 캡슐에서
+Slides in = 슬라이드
+In place = 제자리

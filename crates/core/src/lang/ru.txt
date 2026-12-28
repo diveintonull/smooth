@@ -561,3 +561,7 @@ Lyrics from Kugou = Тексты из Kugou
 Lyrics from NetEase = Тексты из NetEase
 Asked when the sources above have none = Если в источниках выше текста нет
 None of the sources has them = Текста нет ни в одном источнике
+Next line of lyrics = Следующая строка текста
+In the pill = В капсуле
+Slides in = Выезжает
+In place = На месте

@@ -184,8 +184,13 @@ impl Motion {
         self.spring(22.0, 0.82)
     }
     /// One line of a song giving way to the next: slow enough to be seen, done long before the next one.
-    pub fn verse(&self) -> (Option<Spring>, Duration) {
-        (self.spring(11.0, 0.85), self.time(240.0))
+    /// In place, just enough for it not to blink.
+    pub fn verse(&self, slides: bool) -> (Option<Spring>, Duration) {
+        if slides {
+            (self.spring(11.0, 0.85), self.time(240.0))
+        } else {
+            (None, self.time(120.0))
+        }
     }
     pub fn content_in(&self) -> Duration {
         self.time(150.0)

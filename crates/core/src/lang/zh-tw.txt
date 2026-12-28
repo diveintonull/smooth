@@ -564,3 +564,7 @@ Lyrics from Kugou = 酷狗歌詞
 Lyrics from NetEase = 網易雲歌詞
 Asked when the sources above have none = 以上來源沒有歌詞時才查詢
 None of the sources has them = 所有來源都沒有找到
+Next line of lyrics = 歌詞切換方式
+In the pill = 在膠囊列中
+Slides in = 捲動
+In place = 原地切換

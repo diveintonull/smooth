@@ -562,3 +562,7 @@ Lyrics from Kugou = Songtexte von Kugou
 Lyrics from NetEase = Songtexte von NetEase
 Asked when the sources above have none = Gefragt, wenn die Quellen darüber keine haben
 None of the sources has them = Keine der Quellen hat ihn
+Next line of lyrics = Nächste Songzeile
+In the pill = In der Pille
+Slides in = Gleitet
+In place = Am Platz

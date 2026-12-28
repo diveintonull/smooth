@@ -564,3 +564,7 @@ Lyrics from Kugou = Kugou şarkı sözleri
 Lyrics from NetEase = NetEase şarkı sözleri
 Asked when the sources above have none = Yukarıdaki kaynaklarda yoksa sorulur
 None of the sources has them = Kaynakların hiçbirinde yok
+Next line of lyrics = Şarkı sözünün sonraki satırı
+In the pill = Kapsülde
+Slides in = Kayarak
+In place = Yerinde

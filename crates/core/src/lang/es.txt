@@ -564,3 +564,7 @@ Lyrics from Kugou = Letras de Kugou
 Lyrics from NetEase = Letras de NetEase
 Asked when the sources above have none = Se consulta si las fuentes de arriba no la tienen
 None of the sources has them = Ninguna de las fuentes la tiene
+Next line of lyrics = Siguiente línea de la letra
+In the pill = En la píldora
+Slides in = Se desliza
+In place = En su sitio

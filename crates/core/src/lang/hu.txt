@@ -562,3 +562,7 @@ Lyrics from Kugou = Dalszöveg a Kugouról
 Lyrics from NetEase = Dalszöveg a NetEase-ről
 Asked when the sources above have none = Akkor kérdezi, ha a fenti forrásokban nincs meg
 None of the sources has them = Egyik forrásban sincs meg
+Next line of lyrics = A dalszöveg következő sora
+In the pill = A pirulában
+Slides in = Becsúszik
+In place = Helyben
