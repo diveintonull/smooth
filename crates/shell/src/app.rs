@@ -176,6 +176,8 @@ pub struct App {
     used_up: HashMap<(String, String, i64), f32>,
     /// Songs whose words were asked for.
     songs: HashMap<String, Vec<Song>>,
+    /// The last song nobody answered for, and when that was.
+    unanswered: Option<(String, Instant)>,
     /// When T3 Code last wrote something.
     agents_at: Option<(u64, std::time::SystemTime)>,
     // The pointer and the keyboard.
@@ -305,6 +307,7 @@ impl App {
             walls: HashMap::new(),
             used_up: HashMap::new(),
             songs: HashMap::new(),
+            unanswered: None,
             agents_at: None,
             hover: None,
             pointer: None,
@@ -982,8 +985,11 @@ impl App {
             Msg::Songs(key, found) => {
                 match found {
                     Some(v) => self.songs.insert(key, v),
-                    // To be asked for when it plays again.
-                    None => self.songs.remove(&key),
+                    // To be asked for again, but not at once.
+                    None => {
+                        self.unanswered = Some((key.clone(), Instant::now()));
+                        self.songs.remove(&key)
+                    }
                 };
                 self.lyrics();
             }
@@ -1625,12 +1631,15 @@ impl App {
     fn lyrics(&mut self) {
         let on = self.st.cfg.home.lyrics;
         let track = self.st.track.as_ref().filter(|_| on);
-        let known = track.and_then(|t| Some((self.songs.get(&song_key(t))?, t.duration)));
-        let wanted = known.is_none() && track.is_some_and(|t| t.playing) && !self.run.hands_off;
+        let key = track.map(song_key);
+        let known = track.and_then(|t| Some((self.songs.get(key.as_ref()?)?, t.duration)));
+        // Some players tell the length a moment later. Without it there is no choosing.
+        let wanted = known.is_none() && track.is_some_and(|t| t.playing && t.duration > 0.0) && !self.run.hands_off;
         let lines = known.and_then(|(v, d)| lyrics::pick(v, d)).map(|s| s.lines.clone()).unwrap_or_default();
         if wanted {
             // Who skips through a list wants none of them.
-            self.later(Tick::Lyrics, 1200);
+            let since = self.unanswered.as_ref().filter(|u| Some(&u.0) == key.as_ref()).map(|u| u.1.elapsed().as_millis() as u64);
+            self.later(Tick::Lyrics, since.map_or(0, |ms| 60_000u64.saturating_sub(ms)).max(1200));
         }
         if lines != self.st.lyrics {
             self.st.lyrics = lines;
