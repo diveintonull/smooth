@@ -559,5 +559,6 @@ They come from lrclib.net = Pochází z lrclib.net
 Show lyrics = Zobrazit text písně
 Hide lyrics = Skrýt text písně
 Lyrics from Kugou = Texty z Kugou
+Lyrics from NetEase = Texty z NetEase
 Asked when the sources above have none = Dotáže se, když je zdroje výše nemají
 None of the sources has them = Nemá je žádný ze zdrojů

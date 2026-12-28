@@ -119,7 +119,7 @@ pub fn draw(ui: &mut Ui) {
                 }
                 Tab::Notes => ui.empty(list, g::BELL, tr("No notifications"), tr("Enjoy the quiet")),
                 Tab::Lyrics => {
-                    let more = st.cfg.home.lyrics_kugou;
+                    let more = st.cfg.home.lyrics_kugou || st.cfg.home.lyrics_netease;
                     ui.empty(list, g::TEXT, tr("No lyrics for this song"), if more { tr("None of the sources has them") } else { tr("They come from lrclib.net") });
                 }
             }

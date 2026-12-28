@@ -560,5 +560,6 @@ They come from lrclib.net = 가사는 lrclib.net에서 가져옵니다
 Show lyrics = 가사 표시
 Hide lyrics = 가사 숨기기
 Lyrics from Kugou = Kugou 가사
+Lyrics from NetEase = NetEase 가사
 Asked when the sources above have none = 위의 출처에 없을 때 찾습니다
 None of the sources has them = 어느 출처에도 없습니다

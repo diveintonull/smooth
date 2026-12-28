@@ -261,7 +261,7 @@ fn song_key(t: &media::Track, home: &Home) -> String {
     format!("{}\n{}\n{:.0}\n{:?}", t.title, t.artist, t.duration, more_lyrics(home))
 }
 fn more_lyrics(home: &Home) -> Vec<Source> {
-    [(home.lyrics_kugou, Source::Kugou)].into_iter().filter(|s| s.0).map(|s| s.1).collect()
+    [(home.lyrics_kugou, Source::Kugou), (home.lyrics_netease, Source::NetEase)].into_iter().filter(|s| s.0).map(|s| s.1).collect()
 }
 
 impl App {

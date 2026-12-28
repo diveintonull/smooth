@@ -559,5 +559,6 @@ They come from lrclib.net = Sie kommen von lrclib.net
 Show lyrics = Songtext anzeigen
 Hide lyrics = Songtext ausblenden
 Lyrics from Kugou = Songtexte von Kugou
+Lyrics from NetEase = Songtexte von NetEase
 Asked when the sources above have none = Gefragt, wenn die Quellen darüber keine haben
 None of the sources has them = Keine der Quellen hat ihn

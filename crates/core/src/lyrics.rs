@@ -114,11 +114,12 @@ pub fn line_at(lines: &[Line], t: f64) -> Option<usize> {
     lines.partition_point(|l| l.at <= t).checked_sub(1)
 }
 
-/// Places that know more songs than LRCLIB. They have no public interface, so each is only asked if somebody wants it.
+/// Places that know more songs than LRCLIB, Chinese ones above all. They have no public interface, so each is only asked if somebody wants it.
 /// All work alike: a search, then the words of one of the songs it found.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Source {
     Kugou,
+    NetEase,
 }
 /// One song in the answer to a search.
 struct Hit {
@@ -135,6 +136,7 @@ impl Source {
                 let what = encode(&format!("{} - {}", ask.artist, ask.song));
                 format!("https://lyrics.kugou.com/search?ver=1&man=yes&client=pc&keyword={what}&duration={:.0}", ask.duration * 1000.0)
             }
+            Source::NetEase => format!("https://music.163.com/api/search/get?type=1&limit=20&s={}", encode(&format!("{} {}", ask.song, ask.artist))),
         }
     }
     fn hits(self, json: &str) -> Vec<Hit> {
@@ -145,11 +147,16 @@ impl Source {
                     let words = format!("https://lyrics.kugou.com/download?ver=1&client=pc&fmt=lrc&charset=utf8&id={}&accesskey={}", encode(&text(&x["id"])?), encode(x["accesskey"].as_str()?));
                     (&x["song"], x["singer"].as_str()?.to_string(), words)
                 }
+                Source::NetEase => {
+                    let artists: Vec<_> = x["artists"].as_array()?.iter().filter_map(|a| a["name"].as_str()).collect();
+                    (&x["name"], artists.join("/"), format!("https://music.163.com/api/song/lyric?lv=-1&id={}", encode(&text(&x["id"])?)))
+                }
             };
             Some(Hit { song: song.as_str()?.to_string(), artist, duration: x["duration"].as_f64()? / 1000.0, words })
         };
         let list = match self {
             Source::Kugou => &v["candidates"],
+            Source::NetEase => &v["result"]["songs"],
         };
         list.as_array().into_iter().flatten().filter_map(hit).collect()
     }
@@ -166,9 +173,10 @@ impl Source {
         let v: Value = serde_json::from_str(json).unwrap_or_default();
         let lrc = match self {
             Source::Kugou => v["content"].as_str().and_then(base64).and_then(|b| String::from_utf8(b).ok()),
+            Source::NetEase => v["lrc"]["lyric"].as_str().map(String::from),
         };
         let lines = parse(lrc.unwrap_or_default().trim_start_matches('\u{feff}'));
-        // "Pure music", which is written in place of the words.
+        // "Pure music", which both write in place of the words.
         if lines.len() < 2 || lines.iter().any(|l| l.text.starts_with("纯音乐")) {
             return vec![];
         }
@@ -278,5 +286,19 @@ mod tests {
         let l = Source::Kugou.words(r#"{"content":"77u/WzAwOjAxLjAwXWENClswMDowMi4wMF1i"}"#);
         assert_eq!(l, [(1.0, "a"), (2.0, "b")].map(|(at, text)| Line { at, text: text.into() }));
         assert!(Source::Kugou.words(r#"{"content":"%"}"#).is_empty());
+    }
+    #[test]
+    fn finds_words_at_netease() {
+        let json = r#"{"result":{"songs":[
+            {"id":1,"name":"Song","artists":[{"name":"Cover Band"}],"duration":200000},
+            {"id":2,"name":"Song (伴奏)","artists":[{"name":"One"}],"duration":200000},
+            {"id":3,"name":"Song","artists":[{"name":"Two"},{"name":"X(One)"}],"duration":201000}]},"code":200}"#;
+        let find = |a: &Ask| Source::NetEase.choose(json, a, str::to_string);
+        assert_eq!(find(&wanted("SONG", "One, Three", 200.0)), Some((201.0, "https://music.163.com/api/song/lyric?lv=-1&id=3".into())));
+        assert_eq!([find(&wanted("Song", "Four", 200.0)), find(&wanted("Song", "One", 210.0)), find(&wanted("Song 2", "One", 200.0))], [None, None, None]);
+        assert_eq!(Source::NetEase.choose(r#"{"result":{},"code":200}"#, &wanted("Song", "One", 200.0), str::to_string), None);
+        let l = Source::NetEase.words(r#"{"lrc":{"lyric":"{\"t\":0}\n[00:01.000] a\n[00:02.500]b\n"}}"#);
+        assert_eq!(l, [(1.0, "a"), (2.5, "b")].map(|(at, text)| Line { at, text: text.into() }));
+        assert!(Source::NetEase.words(r#"{"lrc":{"lyric":"[00:00.00] 作曲 : One\n[00:05.00]纯音乐，请欣赏"}}"#).is_empty());
     }
 }

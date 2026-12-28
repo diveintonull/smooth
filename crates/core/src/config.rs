@@ -235,6 +235,7 @@ pub struct Home {
     pub lyrics: bool,
     /// Where else to look for them.
     pub lyrics_kugou: bool,
+    pub lyrics_netease: bool,
     pub timer: bool,
     pub stash: bool,
     pub todo: bool,
@@ -365,7 +366,7 @@ impl Default for Bar {
 }
 impl Default for Home {
     fn default() -> Self {
-        Self { media: true, lyrics: false, lyrics_kugou: false, timer: true, stash: true, todo: true, notifications: true, calendar: true, focus_minutes: 25 }
+        Self { media: true, lyrics: false, lyrics_kugou: false, lyrics_netease: false, timer: true, stash: true, todo: true, notifications: true, calendar: true, focus_minutes: 25 }
     }
 }
 impl Default for WeatherCfg {

@@ -561,5 +561,6 @@ They come from lrclib.net = 歌词来自 lrclib.net
 Show lyrics = 显示歌词
 Hide lyrics = 隐藏歌词
 Lyrics from Kugou = 酷狗歌词
+Lyrics from NetEase = 网易云歌词
 Asked when the sources above have none = 以上来源没有歌词时才查询
 None of the sources has them = 所有来源都没有找到
